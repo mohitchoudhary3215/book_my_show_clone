@@ -1,0 +1,672 @@
+{% extends "users/basic.html" %}
+
+{% block content %}
+<!-- =========================================================
+     Google Fonts + Font Awesome
+     ========================================================= -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<style>
+  /* ---------------------------------------------------------------
+     Design tokens
+  --------------------------------------------------------------- */
+  :root {
+    --bg:          #0f0f14;
+    --surface:     #1a1a24;
+    --surface2:    #23232f;
+    --accent:      #e21a2c;
+    --accent-dim:  #b01020;
+    --text:        #f0f0f5;
+    --text-muted:  #8888a0;
+    --border:      rgba(255,255,255,0.08);
+    --radius:      12px;
+    --radius-sm:   8px;
+    --transition:  0.2s ease;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ---------------------------------------------------------------
+     Page header / hero bar
+  --------------------------------------------------------------- */
+  .page-hero {
+    background: linear-gradient(135deg, #1a0408 0%, #0f0f14 60%);
+    border-bottom: 1px solid var(--border);
+    padding: 2rem 0 1.5rem;
+  }
+  .page-hero h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin: 0 0 1rem;
+  }
+  .page-hero h1 span { color: var(--accent); }
+
+  /* Search bar */
+  .search-wrap {
+    position: relative;
+    max-width: 640px;
+  }
+  .search-wrap .fa-search {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+  .search-input {
+    width: 100%;
+    padding: 0.75rem 1rem 0.75rem 2.75rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: 0.95rem;
+    font-family: inherit;
+    transition: border-color var(--transition), box-shadow var(--transition);
+    outline: none;
+  }
+  .search-input::placeholder { color: var(--text-muted); }
+  .search-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(226,26,44,0.15);
+  }
+  .btn-search {
+    padding: 0.75rem 1.5rem;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background var(--transition), transform var(--transition);
+    white-space: nowrap;
+  }
+  .btn-search:hover { background: var(--accent-dim); transform: translateY(-1px); }
+
+  /* ---------------------------------------------------------------
+     Active filter chips
+  --------------------------------------------------------------- */
+  .active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+  .filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.8rem;
+    background: rgba(226,26,44,0.15);
+    border: 1px solid rgba(226,26,44,0.4);
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #ff8090;
+    text-decoration: none;
+  }
+  .filter-chip .fa-times { font-size: 0.75rem; opacity: 0.8; }
+  .filter-chip:hover { background: rgba(226,26,44,0.25); color: #ffb0bb; }
+
+  /* ---------------------------------------------------------------
+     Layout: sidebar + content
+  --------------------------------------------------------------- */
+  .browse-layout {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 1.5rem;
+    padding: 1.5rem 0 3rem;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .browse-layout { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .mobile-filter-toggle { display: flex !important; }
+  }
+
+  /* ---------------------------------------------------------------
+     Sidebar
+  --------------------------------------------------------------- */
+  .sidebar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    position: sticky;
+    top: 1rem;
+  }
+  .sidebar-section + .sidebar-section {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+  .sidebar-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    margin: 0 0 0.85rem;
+  }
+  /* Filter checkboxes */
+  .filter-option {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.4rem 0.5rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background var(--transition);
+    margin-bottom: 2px;
+  }
+  .filter-option:hover { background: var(--surface2); }
+  .filter-option input[type="checkbox"] {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--text-muted);
+    border-radius: 4px;
+    cursor: pointer;
+    position: relative;
+    flex-shrink: 0;
+    transition: border-color var(--transition), background var(--transition);
+  }
+  .filter-option input[type="checkbox"]:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .filter-option input[type="checkbox"]:checked::after {
+    content: '\f00c';
+    font-family: 'Font Awesome 6 Free';
+    font-weight: 900;
+    font-size: 9px;
+    color: #fff;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .filter-label {
+    flex: 1;
+    font-size: 0.88rem;
+    color: var(--text);
+  }
+  .filter-count {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--surface2);
+    padding: 1px 7px;
+    border-radius: 999px;
+    min-width: 26px;
+    text-align: center;
+  }
+  .filter-count.has-results { color: var(--accent); background: rgba(226,26,44,0.12); }
+
+  /* Apply / clear buttons */
+  .btn-apply {
+    display: block;
+    width: 100%;
+    margin-top: 1.25rem;
+    padding: 0.65rem;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--transition);
+    font-family: inherit;
+  }
+  .btn-apply:hover { background: var(--accent-dim); }
+  .btn-clear-all {
+    display: block;
+    width: 100%;
+    margin-top: 0.5rem;
+    padding: 0.55rem;
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: color var(--transition), border-color var(--transition);
+    font-family: inherit;
+    text-align: center;
+    text-decoration: none;
+  }
+  .btn-clear-all:hover { color: var(--text); border-color: var(--text-muted); }
+
+  /* ---------------------------------------------------------------
+     Toolbar (sort + result count)
+  --------------------------------------------------------------- */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+  .result-count {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+  .result-count strong { color: var(--text); font-weight: 600; }
+
+  /* Sort select */
+  .sort-select {
+    padding: 0.5rem 2.2rem 0.5rem 0.9rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 0.88rem;
+    font-family: inherit;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.7rem center;
+    transition: border-color var(--transition);
+    outline: none;
+  }
+  .sort-select:focus { border-color: var(--accent); }
+
+  /* ---------------------------------------------------------------
+     Movie grid
+  --------------------------------------------------------------- */
+  .movie-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 1.25rem;
+  }
+  .movie-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+  }
+  .movie-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 12px 36px rgba(0,0,0,0.5);
+    border-color: var(--accent);
+  }
+  .movie-card-img {
+    width: 100%;
+    height: 260px;
+    object-fit: cover;
+    display: block;
+  }
+  .movie-card-body {
+    padding: 0.85rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .movie-card-title {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text);
+    margin: 0;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .movie-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-top: auto;
+  }
+  .badge-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #ffd700;
+  }
+  .badge-genre {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(226,26,44,0.15);
+    color: #ff8090;
+    border: 1px solid rgba(226,26,44,0.3);
+  }
+  .badge-lang {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(88,130,255,0.12);
+    color: #90aaff;
+    border: 1px solid rgba(88,130,255,0.3);
+  }
+
+  /* ---------------------------------------------------------------
+     Empty state
+  --------------------------------------------------------------- */
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 4rem 1rem;
+    color: var(--text-muted);
+  }
+  .empty-state .fa-film { font-size: 3rem; margin-bottom: 1rem; opacity: 0.4; }
+  .empty-state p { font-size: 1rem; }
+
+  /* ---------------------------------------------------------------
+     Pagination
+  --------------------------------------------------------------- */
+  .pagination-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 2rem;
+    flex-wrap: wrap;
+  }
+  .page-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 0.88rem;
+    text-decoration: none;
+    transition: background var(--transition), border-color var(--transition);
+  }
+  .page-link:hover { background: var(--surface2); border-color: var(--text-muted); }
+  .page-link.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    cursor: default;
+  }
+  .page-link.disabled {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .page-link.wide { width: auto; padding: 0 0.85rem; }
+
+  /* ---------------------------------------------------------------
+     Mobile filter toggle (hidden by default)
+  --------------------------------------------------------------- */
+  .mobile-filter-toggle {
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 1.1rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 0.88rem;
+    cursor: pointer;
+    font-family: inherit;
+    margin-bottom: 1rem;
+  }
+</style>
+
+<!-- =========================================================
+     MAIN FORM wraps both sidebar and toolbar/grid so the
+     single submit button applies all filters at once.
+     ========================================================= -->
+<form method="GET" action="{% url 'movie_list' %}" id="filterForm">
+
+  <!-- ---------- HERO / SEARCH ---------- -->
+  <div class="page-hero">
+    <div class="container">
+      <h1>Browse <span>Movies</span></h1>
+
+      <div class="d-flex gap-2 flex-wrap align-items-center">
+        <div class="search-wrap flex-grow-1">
+          <i class="fas fa-search"></i>
+          <input
+            class="search-input"
+            name="search"
+            id="searchInput"
+            type="text"
+            placeholder="Search movies by title…"
+            value="{{ search_query }}"
+            autocomplete="off"
+          >
+        </div>
+        <!-- preserve sort when searching -->
+        <input type="hidden" name="sort" value="{{ sort_key }}">
+        <button class="btn-search" type="submit" id="searchBtn">
+          <i class="fas fa-search me-1"></i> Search
+        </button>
+      </div>
+
+      <!-- Active filter chips -->
+      {% if selected_genres or selected_languages %}
+      <div class="active-filters">
+        {% for g in selected_genres %}
+          <!-- Build URL without this genre chip -->
+          <a class="filter-chip" href="?{% for gg in selected_genres %}{% if gg != g %}genres={{ gg }}&{% endif %}{% endfor %}{% for l in selected_languages %}languages={{ l }}&{% endfor %}{% if search_query %}search={{ search_query }}&{% endif %}sort={{ sort_key }}" title="Remove {{ g }} filter">
+            <i class="fas fa-tag"></i> {{ g }} <i class="fas fa-times"></i>
+          </a>
+        {% endfor %}
+        {% for l in selected_languages %}
+          <a class="filter-chip" href="?{% for g in selected_genres %}genres={{ g }}&{% endfor %}{% for ll in selected_languages %}{% if ll != l %}languages={{ ll }}&{% endif %}{% endfor %}{% if search_query %}search={{ search_query }}&{% endif %}sort={{ sort_key }}" title="Remove {{ l }} filter">
+            <i class="fas fa-language"></i> {{ l }} <i class="fas fa-times"></i>
+          </a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ---------- BODY ---------- -->
+  <div class="container">
+    <div class="browse-layout">
+
+      <!-- ================================================
+           SIDEBAR
+           ================================================ -->
+      <aside class="sidebar">
+
+        <!-- Genre filter -->
+        <div class="sidebar-section">
+          <p class="sidebar-title">Genre</p>
+          {% for item in genre_sidebar %}
+          <label class="filter-option" for="genre_{{ item.value }}">
+            <input
+              type="checkbox"
+              name="genres"
+              id="genre_{{ item.value }}"
+              value="{{ item.value }}"
+              {% if item.selected %}checked{% endif %}
+              onchange="document.getElementById('filterForm').submit();"
+            >
+            <span class="filter-label">{{ item.label }}</span>
+            <span class="filter-count {% if item.count > 0 %}has-results{% endif %}">
+              {{ item.count }}
+            </span>
+          </label>
+          {% endfor %}
+        </div>
+
+        <!-- Language filter -->
+        <div class="sidebar-section">
+          <p class="sidebar-title">Language</p>
+          {% for item in language_sidebar %}
+          <label class="filter-option" for="lang_{{ item.value }}">
+            <input
+              type="checkbox"
+              name="languages"
+              id="lang_{{ item.value }}"
+              value="{{ item.value }}"
+              {% if item.selected %}checked{% endif %}
+              onchange="document.getElementById('filterForm').submit();"
+            >
+            <span class="filter-label">{{ item.label }}</span>
+            <span class="filter-count {% if item.count > 0 %}has-results{% endif %}">
+              {{ item.count }}
+            </span>
+          </label>
+          {% endfor %}
+        </div>
+
+        <!-- Sidebar actions -->
+        <button type="submit" class="btn-apply" id="applyFiltersBtn">
+          <i class="fas fa-filter me-1"></i> Apply Filters
+        </button>
+        {% if selected_genres or selected_languages or search_query %}
+        <a href="{% url 'movie_list' %}" class="btn-clear-all">
+          <i class="fas fa-times me-1"></i> Clear All Filters
+        </a>
+        {% endif %}
+
+      </aside>
+
+      <!-- ================================================
+           MAIN CONTENT
+           ================================================ -->
+      <div>
+
+        <!-- Toolbar -->
+        <div class="toolbar">
+          <p class="result-count">
+            Showing <strong>{{ total_count }}</strong>
+            movie{{ total_count|pluralize }} found
+          </p>
+          <div class="d-flex align-items-center gap-2">
+            <label for="sortSelect" style="font-size:0.85rem;color:var(--text-muted);white-space:nowrap;">Sort by</label>
+            <select
+              class="sort-select"
+              name="sort"
+              id="sortSelect"
+              onchange="document.getElementById('filterForm').submit();"
+            >
+              <option value="rating_desc" {% if sort_key == 'rating_desc' %}selected{% endif %}>Rating: High → Low</option>
+              <option value="rating_asc"  {% if sort_key == 'rating_asc'  %}selected{% endif %}>Rating: Low → High</option>
+              <option value="name_asc"    {% if sort_key == 'name_asc'    %}selected{% endif %}>Title: A → Z</option>
+              <option value="name_desc"   {% if sort_key == 'name_desc'   %}selected{% endif %}>Title: Z → A</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Movie grid -->
+        <div class="movie-grid" id="movieGrid">
+          {% for movie in page_obj %}
+          <a href="{% url 'theater_list' movie.id %}" class="movie-card" id="movie-card-{{ movie.id }}">
+            {% if movie.image %}
+            <img
+              src="{{ movie.image.url }}"
+              alt="{{ movie.name }}"
+              class="movie-card-img"
+              loading="lazy"
+            >
+            {% else %}
+            <div class="movie-card-img" style="background:var(--surface2);display:flex;align-items:center;justify-content:center;">
+              <i class="fas fa-film" style="font-size:2rem;color:var(--text-muted);"></i>
+            </div>
+            {% endif %}
+            <div class="movie-card-body">
+              <p class="movie-card-title">{{ movie.name }}</p>
+              <div class="movie-meta">
+                <span class="badge-rating">
+                  <i class="fas fa-star"></i> {{ movie.rating }}
+                </span>
+                <span class="badge-genre">{{ movie.genre }}</span>
+                <span class="badge-lang">{{ movie.language }}</span>
+              </div>
+            </div>
+          </a>
+          {% empty %}
+          <div class="empty-state">
+            <i class="fas fa-film"></i>
+            <p>No movies match your filters.<br>Try removing some filters or search for a different title.</p>
+            <a href="{% url 'movie_list' %}" class="btn-clear-all d-inline-block mt-3" style="width:auto;padding:0.55rem 1.25rem;">
+              <i class="fas fa-times me-1"></i> Clear Filters
+            </a>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- ================================================
+             PAGINATION
+             — every link preserves the active filter params
+             ================================================ -->
+        {% if page_obj.paginator.num_pages > 1 %}
+        <nav class="pagination-wrap" aria-label="Movie list pagination">
+
+          <!-- Previous -->
+          {% if page_obj.has_previous %}
+          <a class="page-link" href="?{{ filter_querystring }}&page={{ page_obj.previous_page_number }}" aria-label="Previous page">
+            <i class="fas fa-chevron-left"></i>
+          </a>
+          {% else %}
+          <span class="page-link disabled" aria-disabled="true"><i class="fas fa-chevron-left"></i></span>
+          {% endif %}
+
+          <!-- Page numbers (show window of 5 around current) -->
+          {% for num in page_obj.paginator.page_range %}
+            {% if num == page_obj.number %}
+            <span class="page-link active" aria-current="page">{{ num }}</span>
+            {% elif num >= page_obj.number|add:"-2" and num <= page_obj.number|add:"2" %}
+            <a class="page-link" href="?{{ filter_querystring }}&page={{ num }}">{{ num }}</a>
+            {% elif num == 1 or num == page_obj.paginator.num_pages %}
+            <a class="page-link" href="?{{ filter_querystring }}&page={{ num }}">{{ num }}</a>
+            {% elif num == page_obj.number|add:"-3" or num == page_obj.number|add:"3" %}
+            <span class="page-link disabled" style="cursor:default;">…</span>
+            {% endif %}
+          {% endfor %}
+
+          <!-- Next -->
+          {% if page_obj.has_next %}
+          <a class="page-link" href="?{{ filter_querystring }}&page={{ page_obj.next_page_number }}" aria-label="Next page">
+            <i class="fas fa-chevron-right"></i>
+          </a>
+          {% else %}
+          <span class="page-link disabled" aria-disabled="true"><i class="fas fa-chevron-right"></i></span>
+          {% endif %}
+
+        </nav>
+        {% endif %}
+        <!-- End pagination -->
+
+      </div><!-- end main content -->
+    </div><!-- end browse-layout -->
+  </div><!-- end container -->
+
+</form><!-- end filterForm -->
+
+<!-- Bootstrap JS (required for any existing Bootstrap components) -->
+<script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.3/dist/umd/popper.min.js"></script>
+<script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+
+{% endblock %}

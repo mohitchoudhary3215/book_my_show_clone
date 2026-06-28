@@ -1,0 +1,2 @@
+2026-06-28 19:49:12 [INFO] analytics: Analytics cache INVALIDATED (all keys cleared).
+2026-06-28 19:51:24 [WARNING] analytics: Unauthorized analytics access attempt | user=__rbac_test__ ip=127.0.0.1 path=/analytics/

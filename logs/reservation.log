@@ -1,0 +1,27 @@
+2026-06-28 19:33:15 [INFO] reservation_service: Reservation cleanup scheduler started (interval=30s)
+2026-06-28 19:33:15 [INFO] reservation_service: Seat reservation cleanup thread started.
+2026-06-28 19:33:17 [INFO] reservation_service: Reservation cleanup scheduler started (interval=30s)
+2026-06-28 19:33:17 [INFO] reservation_service: Seat reservation cleanup thread started.
+2026-06-28 19:33:33 [INFO] reservation_service: Reservation cleanup scheduler started (interval=30s)
+2026-06-28 19:33:33 [INFO] reservation_service: Seat reservation cleanup thread started.
+2026-06-28 19:33:33 [INFO] reservation_service: Reservation ACQUIRED | user=2 seats=[7] expires=14:05:33
+2026-06-28 19:33:33 [INFO] reservation_service: Reservation ACQUIRED | user=3 seats=[8] expires=14:05:33
+2026-06-28 19:33:33 [WARNING] reservation_service: Reservation lock contention: database is locked
+2026-06-28 19:33:33 [INFO] reservation_service: Expired reservations CLEANED UP | count=1
+2026-06-28 19:33:33 [INFO] reservation_service: Reservation ACQUIRED | user=3 seats=[7] expires=14:05:33
+2026-06-28 19:33:33 [INFO] reservation_service: Reservation ACQUIRED | user=2 seats=[7] expires=14:05:33
+2026-06-28 19:33:34 [INFO] reservation_service: Reservation ACQUIRED | user=2 seats=[7] expires=14:05:34
+2026-06-28 19:33:34 [INFO] reservation_service: Reservation ACQUIRED | user=2 seats=[7] expires=14:05:34
+2026-06-28 19:33:34 [INFO] reservation_service: Reservation RELEASED | user=2 seats=[7] count=1
+2026-06-28 19:33:34 [INFO] reservation_service: Reservation ACQUIRED | user=3 seats=[7] expires=14:05:34
+2026-06-28 19:33:34 [INFO] reservation_service: Reservation ACQUIRED | user=2 seats=[7] expires=14:05:34
+2026-06-28 19:36:10 [INFO] reservation_service: Reservation cleanup scheduler started (interval=30s)
+2026-06-28 19:36:10 [INFO] reservation_service: Seat reservation cleanup thread started.
+2026-06-28 19:46:14 [INFO] reservation_service: Reservation cleanup scheduler started (interval=30s)
+2026-06-28 19:46:14 [INFO] reservation_service: Seat reservation cleanup thread started.
+2026-06-28 19:48:32 [INFO] reservation_service: Reservation cleanup scheduler started (interval=30s)
+2026-06-28 19:48:32 [INFO] reservation_service: Seat reservation cleanup thread started.
+2026-06-28 19:49:05 [INFO] reservation_service: Reservation cleanup scheduler started (interval=30s)
+2026-06-28 19:49:05 [INFO] reservation_service: Seat reservation cleanup thread started.
+2026-06-28 19:51:24 [INFO] reservation_service: Reservation cleanup scheduler started (interval=30s)
+2026-06-28 19:51:24 [INFO] reservation_service: Seat reservation cleanup thread started.

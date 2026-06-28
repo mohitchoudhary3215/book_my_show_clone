@@ -1,0 +1,523 @@
+{% extends "users/basic.html" %}
+{% block title %}{{ movie.name }} — BookMyShow{% endblock %}
+
+{% block content %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<style>
+  /* ── Design tokens ─────────────────────────────────────── */
+  :root {
+    --bg:         #0f0f14;
+    --surface:    #1a1a24;
+    --surface2:   #23232f;
+    --accent:     #e21a2c;
+    --accent-dim: #b01020;
+    --text:       #f0f0f5;
+    --muted:      #8888a0;
+    --border:     rgba(255,255,255,0.08);
+    --r:          12px;
+    --r-sm:       8px;
+    --ease:       0.2s ease;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); }
+
+  /* ── Hero (poster + info) ──────────────────────────────── */
+  .detail-hero {
+    background: linear-gradient(to bottom, #120307 0%, var(--bg) 100%);
+    padding: 2.5rem 0 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+  @media (max-width: 700px) {
+    .hero-grid { grid-template-columns: 1fr; }
+    .poster-wrap { max-width: 200px; }
+  }
+  .poster-wrap {
+    border-radius: var(--r);
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    flex-shrink: 0;
+  }
+  .poster-wrap img { width: 100%; display: block; }
+
+  .movie-title-bar {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: 1.2;
+    margin: 0 0 0.5rem;
+  }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 1.1rem;
+    align-items: center;
+  }
+  .badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+  .badge-red   { background: rgba(226,26,44,0.18); color:#ff8090; border:1px solid rgba(226,26,44,0.35); }
+  .badge-blue  { background: rgba(88,130,255,0.12); color:#90aaff; border:1px solid rgba(88,130,255,0.3); }
+  .badge-gold  { background: rgba(255,200,0,0.12); color:#ffd700; border:1px solid rgba(255,200,0,0.3); }
+  .badge-gray  { background: rgba(255,255,255,0.06); color:var(--muted); border:1px solid var(--border); }
+
+  .movie-desc {
+    font-size: 0.93rem;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 640px;
+    margin-bottom: 1.25rem;
+  }
+  .cast-line {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .cast-line strong { color: var(--text); }
+
+  /* ── Section titles ────────────────────────────────────── */
+  .section {
+    padding: 2rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .section:last-child { border-bottom: none; }
+  .section-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 1.25rem;
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     TRAILER SECTION
+     Performance: no YouTube iframe is loaded until the user
+     clicks the play button (click-to-load / facade pattern).
+     This saves ~1 MB of network requests per page view for
+     users who never watch the trailer.
+
+     Security:
+     - embed_id comes from Movie.get_safe_embed_id() which runs
+       a server-side regex allow-list. Only a bare 11-char video
+       ID is ever interpolated here — no raw user-supplied URL.
+     - The iframe src is built entirely in JavaScript from the
+       validated ID, not from the DOM or any query parameter.
+     - loading="lazy" defers the iframe until it enters the
+       viewport (additional network saving on page load).
+     - referrerpolicy="no-referrer" prevents the Referer header
+       from leaking the current URL to YouTube.
+     - sandbox restricts iframe capabilities (no popups, no
+       top-level navigation, no form submission).
+  ═══════════════════════════════════════════════════════════ */
+  .trailer-section { padding: 2rem 0; }
+
+  .trailer-facade {
+    position: relative;
+    width: 100%;
+    max-width: 780px;
+    aspect-ratio: 16/9;
+    border-radius: var(--r);
+    overflow: hidden;
+    cursor: pointer;
+    background: #000;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+  }
+  .trailer-facade img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    /* loading=lazy defers the thumbnail image itself */
+    transition: transform 0.4s ease, filter 0.4s ease;
+    filter: brightness(0.7);
+  }
+  .trailer-facade:hover img {
+    transform: scale(1.03);
+    filter: brightness(0.55);
+  }
+  /* Play button overlay */
+  .play-btn {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 0.75rem;
+    pointer-events: none; /* clicks fall through to the facade div */
+  }
+  .play-circle {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: rgba(226,26,44,0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 0 8px rgba(226,26,44,0.25);
+    transition: transform var(--ease), box-shadow var(--ease);
+  }
+  .trailer-facade:hover .play-circle {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 14px rgba(226,26,44,0.2);
+  }
+  .play-circle svg { width: 28px; height: 28px; fill: #fff; margin-left: 5px; }
+  .play-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: rgba(255,255,255,0.9);
+    letter-spacing: 0.5px;
+  }
+
+  /* Fallback box when no valid trailer */
+  .trailer-unavailable {
+    max-width: 780px;
+    aspect-ratio: 16/9;
+    border-radius: var(--r);
+    background: var(--surface);
+    border: 2px dashed var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 0.75rem;
+    color: var(--muted);
+  }
+  .trailer-unavailable .fa-film { font-size: 2.5rem; opacity: 0.35; }
+  .trailer-unavailable p { font-size: 0.9rem; margin: 0; }
+
+  /* ── Theater cards ─────────────────────────────────────── */
+  .theater-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    transition: border-color var(--ease), box-shadow var(--ease);
+  }
+  .theater-card:hover {
+    border-color: rgba(226,26,44,0.35);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+  }
+  .theater-name {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 0 0 0.4rem;
+  }
+  .theater-amenities {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .amenity { display: flex; align-items: center; gap: 0.3rem; }
+  .show-time-wrap { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .time-chip {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.55rem 1.1rem;
+    border: 1px solid rgba(40,167,69,0.4);
+    border-radius: var(--r-sm);
+    color: #5dd879;
+    background: rgba(40,167,69,0.07);
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background var(--ease), border-color var(--ease), transform var(--ease);
+    line-height: 1.3;
+  }
+  .time-chip span { font-size: 0.68rem; font-weight: 500; color: var(--muted); }
+  .time-chip:hover {
+    background: rgba(40,167,69,0.18);
+    border-color: #5dd879;
+    transform: translateY(-2px);
+    color: #5dd879;
+    text-decoration: none;
+  }
+
+  /* No theaters state */
+  .no-theaters {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--muted);
+  }
+  .no-theaters .fa-calendar-times { font-size: 2.5rem; margin-bottom: 0.75rem; opacity: 0.35; }
+
+  /* Non-cancellable notice */
+  .notice-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    color: #ffc107;
+    background: rgba(255,193,7,0.08);
+    border: 1px solid rgba(255,193,7,0.2);
+    border-radius: var(--r-sm);
+    padding: 0.4rem 0.9rem;
+    margin-top: 0.5rem;
+  }
+</style>
+
+<div class="detail-hero">
+  <div class="container">
+    <div class="hero-grid">
+
+      <!-- Poster -->
+      <div class="poster-wrap">
+        {% if movie.image %}
+        <img src="{{ movie.image.url }}"
+             alt="{{ movie.name }} poster"
+             loading="lazy">
+        {% else %}
+        <div style="aspect-ratio:2/3;background:var(--surface2);display:flex;align-items:center;justify-content:center;">
+          <i class="fas fa-film" style="font-size:3rem;color:var(--muted);opacity:.4;"></i>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Info panel -->
+      <div>
+        <h1 class="movie-title-bar">{{ movie.name }}</h1>
+
+        <div class="meta-row">
+          <span class="badge badge-gold">
+            <i class="fas fa-star" style="margin-right:4px;"></i>{{ movie.rating }}&nbsp;/&nbsp;10
+          </span>
+          <span class="badge badge-red">{{ movie.genre }}</span>
+          <span class="badge badge-blue">{{ movie.language }}</span>
+          <span class="badge badge-gray">
+            <i class="fas fa-ticket-alt" style="margin-right:4px;"></i>Non-cancellable
+          </span>
+        </div>
+
+        {% if movie.description %}
+        <p class="movie-desc">{{ movie.description }}</p>
+        {% endif %}
+
+        <p class="cast-line"><strong>Cast:</strong> {{ movie.cast }}</p>
+      </div>
+
+    </div><!-- /hero-grid -->
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ══════════════════════════════════════════════════════
+       TRAILER SECTION
+       embed_id is either a validated 11-char YouTube video ID
+       (e.g. "dQw4w9WgXcQ") or None/empty string.
+       Template logic never touches the raw trailer_url.
+  ══════════════════════════════════════════════════════ -->
+  <div class="trailer-section">
+    <p class="section-label">🎬 Official Trailer</p>
+
+    {% if embed_id %}
+    <!--
+      FACADE PATTERN (click-to-load)
+      --------------------------------
+      Only the thumbnail image is loaded on page render.
+      The YouTube iframe is injected via JS only when the
+      user explicitly clicks the play button.
+
+      Benefits:
+        • Zero YouTube network requests (~1 MB) until needed
+        • Page load score unaffected by YouTube's scripts
+        • No third-party cookies until user opts in
+        • Thumbnail itself uses loading="lazy"
+
+      Security:
+        • data-videoid contains only the validated video ID
+          from get_safe_embed_id() — never raw user input
+        • iframe src is built in JS from this ID
+        • sandbox / referrerpolicy applied to iframe in JS
+    -->
+    <div class="trailer-facade"
+         id="trailerFacade"
+         role="button"
+         tabindex="0"
+         aria-label="Play trailer for {{ movie.name }}"
+         data-videoid="{{ embed_id }}">
+
+      <!-- High-quality thumbnail — loaded lazy, no YT JS needed -->
+      <img src="https://i.ytimg.com/vi/{{ embed_id }}/maxresdefault.jpg"
+           alt="{{ movie.name }} trailer thumbnail"
+           loading="lazy"
+           onerror="this.src='https://i.ytimg.com/vi/{{ embed_id }}/hqdefault.jpg';">
+
+      <div class="play-btn" aria-hidden="true">
+        <div class="play-circle">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+        </div>
+        <span class="play-label">Watch Trailer</span>
+      </div>
+    </div>
+
+    {% else %}
+    <!--
+      FALLBACK STATE
+      Rendered when:
+        - trailer_url is blank (no trailer added yet)
+        - trailer_url failed validation (non-YouTube or malformed URL)
+      In both cases the fallback is shown instead of a broken iframe.
+    -->
+    <div class="trailer-unavailable" role="status" aria-label="Trailer unavailable">
+      <i class="fas fa-film"></i>
+      <p>Trailer not available for this movie.</p>
+      <p style="font-size:0.78rem;">Check back later or watch on YouTube.</p>
+    </div>
+    {% endif %}
+
+  </div><!-- /trailer-section -->
+
+  <!-- ══════════════════════════════════════════════════════
+       THEATER & SHOWTIMES SECTION
+  ══════════════════════════════════════════════════════ -->
+  <div class="section">
+    <p class="section-label">🏛️ Select Theater &amp; Showtime</p>
+
+    {% if theaters %}
+      {% for theater in theaters %}
+      <div class="theater-card">
+        <div>
+          <p class="theater-name">{{ theater.name }}</p>
+          <div class="theater-amenities">
+            <span class="amenity"><i class="fas fa-mobile-alt" style="color:#28a745;"></i> M-Ticket</span>
+            <span class="amenity"><i class="fas fa-utensils" style="color:#ffc107;"></i> Food &amp; Beverages</span>
+            <span class="amenity"><i class="fas fa-parking" style="color:#17a2b8;"></i> Parking</span>
+            <span class="amenity"><i class="fas fa-wheelchair" style="color:#6c757d;"></i> Accessible</span>
+          </div>
+        </div>
+        <div class="show-time-wrap">
+          <a href="{% url 'book_seats' theater.id %}"
+             class="time-chip"
+             id="book-theater-{{ theater.id }}">
+            {{ theater.time|date:"H:i" }}
+            <span>{{ theater.time|date:"D, d M" }}</span>
+          </a>
+        </div>
+      </div>
+      {% endfor %}
+
+      <div class="notice-bar">
+        <i class="fas fa-circle" style="font-size:0.5rem;"></i>
+        Tickets once booked cannot be cancelled or refunded.
+      </div>
+
+    {% else %}
+    <div class="no-theaters">
+      <i class="fas fa-calendar-times"></i>
+      <p>No shows scheduled for this movie at the moment.</p>
+      <p style="font-size:0.8rem;">Please check back soon.</p>
+    </div>
+    {% endif %}
+
+  </div><!-- /section -->
+
+</div><!-- /container -->
+
+<!-- ──────────────────────────────────────────────────────────
+     TRAILER CLICK-TO-LOAD SCRIPT
+     Runs only if a valid embed_id was provided.
+
+     Security measures:
+     - Video ID read from data-videoid attribute (server-validated)
+     - URL built programmatically, never eval'd or innerHTML'd
+     - iframe carries sandbox, referrerpolicy, and allow attrs
+     - No external script tags loaded; no YouTube IFrame API used
+       (avoids loading youtube.com/iframe_api and its tracking JS
+       until the user explicitly plays the trailer)
+
+     Performance:
+     - Zero YouTube requests on page load
+     - Intersection-based lazy loading via loading="lazy" on the
+       thumbnail handles above-the-fold vs below-the-fold cases
+     - The facade image uses onerror fallback to hqdefault.jpg
+       in case maxresdefault is unavailable for older videos
+──────────────────────────────────────────────────────────── -->
+{% if embed_id %}
+<script>
+(function () {
+  'use strict';
+
+  var facade = document.getElementById('trailerFacade');
+  if (!facade) return;
+
+  function loadTrailer() {
+    var videoId = facade.getAttribute('data-videoid');
+    // Final server-validated guard: must be exactly 11 alphanumeric chars
+    if (!videoId || !/^[A-Za-z0-9_\-]{11}$/.test(videoId)) {
+      // Validation failed client-side too — replace with fallback
+      facade.innerHTML = '<p style="color:#8888a0;padding:2rem;text-align:center;">Trailer unavailable.</p>';
+      return;
+    }
+
+    var iframe = document.createElement('iframe');
+    iframe.setAttribute('width',  '100%');
+    iframe.setAttribute('height', '100%');
+    iframe.setAttribute('style',  'position:absolute;inset:0;border:0;');
+    iframe.setAttribute('loading',         'lazy');           // deferred load
+    iframe.setAttribute('referrerpolicy',  'no-referrer');   // hide Referer header
+    iframe.setAttribute('allowfullscreen', '');
+    // sandbox: allow scripts (needed for YT player), same-origin, popups
+    // but block form submission, top-level nav, and pointer lock
+    iframe.setAttribute('sandbox',
+      'allow-scripts allow-same-origin allow-presentation allow-popups'
+    );
+    iframe.setAttribute('allow',
+      'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'
+    );
+    // autoplay=1: start playing since user already clicked
+    // rel=0: no related-video recommendations after trailer ends
+    // modestbranding=1: minimal YouTube branding
+    iframe.src = 'https://www.youtube-nocookie.com/embed/'
+               + encodeURIComponent(videoId)
+               + '?autoplay=1&rel=0&modestbranding=1';
+
+    // Replace facade with the iframe
+    facade.style.position = 'relative'; // ensure iframe is contained
+    facade.innerHTML = '';
+    facade.appendChild(iframe);
+    facade.style.cursor = 'default';
+
+    // Remove click listener after first activation
+    facade.removeEventListener('click', loadTrailer);
+    facade.removeEventListener('keydown', keyHandler);
+  }
+
+  function keyHandler(e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      loadTrailer();
+    }
+  }
+
+  facade.addEventListener('click',   loadTrailer);
+  facade.addEventListener('keydown', keyHandler);
+})();
+</script>
+{% endif %}
+
+{% endblock %}

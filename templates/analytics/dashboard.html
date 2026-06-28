@@ -1,0 +1,371 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analytics Dashboard — BookMyShow Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{--bg:#0b0d14;--s1:#13151f;--s2:#1c1f2e;--s3:#252838;--accent:#e21a2c;--blue:#4f8ef7;--green:#28c76f;--amber:#ff9f43;--purple:#9c6bef;--text:#e8e9f0;--muted:#6b7280;--border:rgba(255,255,255,0.07);--r:14px;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;}
+/* Sidebar */
+.sidebar{width:240px;background:var(--s1);border-right:1px solid var(--border);padding:1.5rem 0;display:flex;flex-direction:column;position:fixed;height:100vh;z-index:50;}
+.sidebar-logo{padding:0 1.5rem 1.5rem;border-bottom:1px solid var(--border);margin-bottom:1rem;}
+.sidebar-logo h1{font-size:1.1rem;font-weight:800;color:var(--accent);}
+.sidebar-logo p{font-size:0.72rem;color:var(--muted);margin-top:2px;}
+.nav-item{display:flex;align-items:center;gap:0.75rem;padding:0.65rem 1.5rem;font-size:0.85rem;color:var(--muted);cursor:pointer;transition:all .2s;border-left:3px solid transparent;}
+.nav-item.active,.nav-item:hover{color:var(--text);background:rgba(255,255,255,0.04);border-left-color:var(--accent);}
+.nav-item i{width:16px;text-align:center;}
+.sidebar-footer{margin-top:auto;padding:1rem 1.5rem;border-top:1px solid var(--border);font-size:0.75rem;color:var(--muted);}
+.sidebar-footer strong{color:var(--text);display:block;}
+/* Main */
+.main{margin-left:240px;flex:1;padding:2rem;min-height:100vh;}
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:2rem;flex-wrap:wrap;gap:1rem;}
+.page-title{font-size:1.6rem;font-weight:800;}
+.header-actions{display:flex;gap:.75rem;}
+.btn{padding:.55rem 1.1rem;border-radius:8px;font-size:.82rem;font-weight:600;cursor:pointer;border:none;transition:opacity .2s;}
+.btn-accent{background:var(--accent);color:#fff;}
+.btn-outline{background:transparent;color:var(--text);border:1px solid var(--border);}
+.btn:hover{opacity:.85;}
+/* KPI cards */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.25rem;margin-bottom:2rem;}
+@media(max-width:900px){.kpi-grid{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:500px){.kpi-grid{grid-template-columns:1fr;}}
+.kpi-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem 1.5rem;position:relative;overflow:hidden;}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.kpi-card.revenue::before{background:var(--green);}
+.kpi-card.bookings::before{background:var(--blue);}
+.kpi-card.movies::before{background:var(--purple);}
+.kpi-card.theaters::before{background:var(--amber);}
+.kpi-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:.5rem;}
+.kpi-value{font-size:2rem;font-weight:800;line-height:1;}
+.kpi-icon{position:absolute;right:1.25rem;top:50%;transform:translateY(-50%);font-size:2rem;opacity:.08;}
+/* Charts grid */
+.charts-grid{display:grid;grid-template-columns:2fr 1fr;gap:1.25rem;margin-bottom:1.25rem;}
+.charts-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.25rem;margin-bottom:1.25rem;}
+@media(max-width:900px){.charts-grid,.charts-grid-3{grid-template-columns:1fr;}}
+.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:1.5rem;}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;}
+.card-title{font-size:.9rem;font-weight:700;}
+.card-badge{font-size:.68rem;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--muted);}
+/* Period tabs */
+.tab-group{display:flex;gap:4px;background:var(--s2);border-radius:8px;padding:3px;}
+.tab{padding:4px 14px;border-radius:6px;font-size:.75rem;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--muted);transition:all .2s;}
+.tab.active{background:var(--s3);color:var(--text);}
+/* Table */
+.data-table{width:100%;border-collapse:collapse;font-size:.82rem;}
+.data-table th{text-align:left;padding:.5rem .75rem;font-size:.68rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);border-bottom:1px solid var(--border);}
+.data-table td{padding:.6rem .75rem;border-bottom:1px solid rgba(255,255,255,.04);}
+.data-table tr:last-child td{border-bottom:none;}
+.data-table tr:hover td{background:rgba(255,255,255,.02);}
+.rank-badge{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.06);font-size:.68rem;font-weight:700;}
+.occ-bar{display:flex;align-items:center;gap:.5rem;}
+.occ-track{flex:1;height:6px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;}
+.occ-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--blue),var(--green));}
+/* Loading spinner */
+.spinner{width:28px;height:28px;border:3px solid rgba(255,255,255,.1);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;margin:2rem auto;}
+@keyframes spin{to{transform:rotate(360deg);}}
+/* Query time badge */
+.query-ms{font-size:.65rem;color:var(--muted);margin-left:.5rem;}
+/* Cancellation donut legend */
+.donut-legend{display:flex;flex-direction:column;gap:.5rem;margin-top:1rem;}
+.legend-row{display:flex;align-items:center;justify-content:space-between;font-size:.78rem;}
+.legend-dot{width:10px;height:10px;border-radius:50%;margin-right:.5rem;display:inline-block;}
+/* Status badge */
+.status-good{color:var(--green);}
+.status-warn{color:var(--amber);}
+.status-bad {color:var(--accent);}
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <h1><i class="fas fa-chart-line" style="color:var(--accent);margin-right:6px;"></i>BMS Analytics</h1>
+    <p>Admin Dashboard</p>
+  </div>
+  <nav>
+    <div class="nav-item active"><i class="fas fa-th-large"></i> Overview</div>
+    <div class="nav-item" onclick="document.getElementById('revenue-section').scrollIntoView({behavior:'smooth'})"><i class="fas fa-rupee-sign"></i> Revenue</div>
+    <div class="nav-item" onclick="document.getElementById('movies-section').scrollIntoView({behavior:'smooth'})"><i class="fas fa-film"></i> Movies</div>
+    <div class="nav-item" onclick="document.getElementById('theaters-section').scrollIntoView({behavior:'smooth'})"><i class="fas fa-building"></i> Theaters</div>
+    <div class="nav-item" onclick="document.getElementById('hours-section').scrollIntoView({behavior:'smooth'})"><i class="fas fa-clock"></i> Peak Hours</div>
+    <div class="nav-item" onclick="document.getElementById('cancel-section').scrollIntoView({behavior:'smooth'})"><i class="fas fa-times-circle"></i> Cancellations</div>
+  </nav>
+  <div class="sidebar-footer">
+    <strong>{{ admin_user }}</strong>
+    Superuser · Analytics Access
+    <br><a href="/logout/" style="color:var(--accent);font-size:.75rem;text-decoration:none;display:inline-block;margin-top:.5rem;">
+      <i class="fas fa-sign-out-alt"></i> Logout
+    </a>
+  </div>
+</aside>
+
+<!-- Main content -->
+<main class="main">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <p class="page-title">Analytics Dashboard</p>
+      <p style="font-size:.82rem;color:var(--muted);margin-top:.2rem;">
+        <i class="fas fa-shield-alt" style="color:var(--green);margin-right:4px;"></i>
+        Superuser access · All data aggregated server-side
+      </p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-outline" id="refresh-btn" onclick="refreshAll()">
+        <i class="fas fa-sync-alt" id="refresh-icon"></i> Refresh
+      </button>
+      <button class="btn btn-accent" onclick="clearCache()">
+        <i class="fas fa-trash"></i> Clear Cache
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid" id="kpi-grid">
+    <div class="kpi-card revenue"><div class="kpi-label">Total Revenue</div><div class="kpi-value" id="kpi-revenue"><div class="spinner"></div></div><i class="fas fa-rupee-sign kpi-icon"></i></div>
+    <div class="kpi-card bookings"><div class="kpi-label">Total Bookings</div><div class="kpi-value" id="kpi-bookings"><div class="spinner"></div></div><i class="fas fa-ticket-alt kpi-icon"></i></div>
+    <div class="kpi-card movies"><div class="kpi-label">Active Movies</div><div class="kpi-value" id="kpi-movies"><div class="spinner"></div></div><i class="fas fa-film kpi-icon"></i></div>
+    <div class="kpi-card theaters"><div class="kpi-label">Active Theaters</div><div class="kpi-value" id="kpi-theaters"><div class="spinner"></div></div><i class="fas fa-building kpi-icon"></i></div>
+  </div>
+
+  <!-- Revenue chart -->
+  <div id="revenue-section" class="card" style="margin-bottom:1.25rem;">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-chart-area" style="color:var(--green);margin-right:6px;"></i>Revenue Over Time</span>
+      <div style="display:flex;align-items:center;gap:.75rem;">
+        <span class="query-ms" id="revenue-ms"></span>
+        <div class="tab-group">
+          <button class="tab active" onclick="loadRevenue('daily',this)">Daily</button>
+          <button class="tab" onclick="loadRevenue('weekly',this)">Weekly</button>
+          <button class="tab" onclick="loadRevenue('monthly',this)">Monthly</button>
+        </div>
+      </div>
+    </div>
+    <canvas id="revenueChart" height="90"></canvas>
+  </div>
+
+  <div class="charts-grid">
+    <!-- Top Movies -->
+    <div id="movies-section" class="card">
+      <div class="card-header">
+        <span class="card-title"><i class="fas fa-trophy" style="color:var(--amber);margin-right:6px;"></i>Top Movies by Bookings</span>
+        <span class="query-ms" id="movies-ms"></span>
+      </div>
+      <div id="movies-table"><div class="spinner"></div></div>
+    </div>
+    <!-- Cancellation donut -->
+    <div id="cancel-section" class="card">
+      <div class="card-header">
+        <span class="card-title"><i class="fas fa-times-circle" style="color:var(--accent);margin-right:6px;"></i>Payment Status</span>
+        <span class="query-ms" id="cancel-ms"></span>
+      </div>
+      <canvas id="cancelChart" height="200"></canvas>
+      <div class="donut-legend" id="cancel-legend"></div>
+    </div>
+  </div>
+
+  <!-- Busiest Theaters -->
+  <div id="theaters-section" class="card" style="margin-bottom:1.25rem;">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-building" style="color:var(--blue);margin-right:6px;"></i>Busiest Theaters — Occupancy Rate</span>
+      <span class="query-ms" id="theaters-ms"></span>
+    </div>
+    <div id="theaters-table"><div class="spinner"></div></div>
+  </div>
+
+  <!-- Peak Hours -->
+  <div id="hours-section" class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-clock" style="color:var(--purple);margin-right:6px;"></i>Peak Booking Hours (Last 180 Days)</span>
+      <span class="query-ms" id="hours-ms"></span>
+    </div>
+    <canvas id="hoursChart" height="80"></canvas>
+  </div>
+
+</main>
+
+<script>
+const COLORS = {
+  green:'#28c76f', blue:'#4f8ef7', amber:'#ff9f43',
+  accent:'#e21a2c', purple:'#9c6bef', muted:'rgba(255,255,255,0.08)'
+};
+
+let revenueChart, cancelChart, hoursChart;
+
+// ── Fetch helper ─────────────────────────────────────────────────
+async function api(url) {
+  const r = await fetch(url, {headers:{'X-Requested-With':'XMLHttpRequest'}});
+  if (!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
+}
+
+// ── KPI Summary ──────────────────────────────────────────────────
+async function loadSummary() {
+  const d = await api('/analytics/api/summary/');
+  document.getElementById('kpi-revenue').textContent  = '₹'+fmt(d.total_revenue_inr);
+  document.getElementById('kpi-bookings').textContent = fmtN(d.total_bookings);
+  document.getElementById('kpi-movies').textContent   = d.active_movies;
+  document.getElementById('kpi-theaters').textContent = d.active_theaters;
+}
+
+// ── Revenue ──────────────────────────────────────────────────────
+async function loadRevenue(period, btn) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  const d = await api('/analytics/api/revenue/?period='+period);
+  document.getElementById('revenue-ms').textContent = d._query_ms ? d._query_ms+'ms' : '';
+  const labels = d.rows.map(r=>r.period);
+  const values = d.rows.map(r=>r.revenue_inr);
+  if(revenueChart) revenueChart.destroy();
+  const ctx = document.getElementById('revenueChart').getContext('2d');
+  const grad = ctx.createLinearGradient(0,0,0,300);
+  grad.addColorStop(0,'rgba(40,199,111,0.3)');
+  grad.addColorStop(1,'rgba(40,199,111,0)');
+  revenueChart = new Chart(ctx,{
+    type:'line',
+    data:{labels,datasets:[{
+      label:'Revenue (₹)',data:values,
+      borderColor:COLORS.green,backgroundColor:grad,
+      borderWidth:2,pointRadius:2,tension:0.4,fill:true
+    }]},
+    options:{plugins:{legend:{display:false}},scales:{
+      x:{ticks:{color:'#6b7280',maxTicksLimit:10},grid:{color:COLORS.muted}},
+      y:{ticks:{color:'#6b7280',callback:v=>'₹'+fmt(v)},grid:{color:COLORS.muted}}
+    }}
+  });
+}
+
+// ── Top Movies ───────────────────────────────────────────────────
+async function loadMovies() {
+  const d = await api('/analytics/api/top-movies/');
+  document.getElementById('movies-ms').textContent = d._query_ms ? d._query_ms+'ms' : '';
+  const max = d.movies[0]?.bookings || 1;
+  let html = '<table class="data-table"><thead><tr><th>#</th><th>Movie</th><th>Genre</th><th>Bookings</th></tr></thead><tbody>';
+  d.movies.forEach((m,i)=>{
+    const pct = Math.round(m.bookings/max*100);
+    html += `<tr>
+      <td><span class="rank-badge">${i+1}</span></td>
+      <td>${esc(m.name)}</td>
+      <td><span style="font-size:.72rem;padding:2px 8px;border-radius:999px;background:rgba(79,142,247,.12);color:#90b8ff;">${esc(m.genre)}</span></td>
+      <td>
+        <div class="occ-bar">
+          <div class="occ-track"><div class="occ-fill" style="width:${pct}%;background:linear-gradient(90deg,#4f8ef7,#9c6bef);"></div></div>
+          <span>${fmtN(m.bookings)}</span>
+        </div>
+      </td></tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('movies-table').innerHTML = html;
+}
+
+// ── Busiest Theaters ─────────────────────────────────────────────
+async function loadTheaters() {
+  const d = await api('/analytics/api/busiest-theaters/');
+  document.getElementById('theaters-ms').textContent = d._query_ms ? d._query_ms+'ms' : '';
+  let html = '<table class="data-table"><thead><tr><th>#</th><th>Theater</th><th>Movie</th><th>Occupancy</th><th>Booked/Total</th></tr></thead><tbody>';
+  d.theaters.forEach((t,i)=>{
+    const cls = t.occupancy_pct>=80?'status-bad':t.occupancy_pct>=50?'status-warn':'status-good';
+    html += `<tr>
+      <td><span class="rank-badge">${i+1}</span></td>
+      <td>${esc(t.theater_name)}</td>
+      <td style="color:var(--muted);font-size:.78rem;">${esc(t.movie_name)}</td>
+      <td>
+        <div class="occ-bar">
+          <div class="occ-track"><div class="occ-fill" style="width:${t.occupancy_pct}%;"></div></div>
+          <span class="${cls}" style="font-weight:700;">${t.occupancy_pct}%</span>
+        </div>
+      </td>
+      <td style="color:var(--muted);">${t.booked}/${t.total_seats}</td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('theaters-table').innerHTML = html;
+}
+
+// ── Peak Hours ───────────────────────────────────────────────────
+async function loadPeakHours() {
+  const d = await api('/analytics/api/peak-hours/');
+  document.getElementById('hours-ms').textContent = d._query_ms ? d._query_ms+'ms' : '';
+  const labels = d.hours.map(h=>h.hour+':00');
+  const values = d.hours.map(h=>h.bookings);
+  const max    = Math.max(...values) || 1;
+  const colors = values.map(v=>{
+    const pct = v/max;
+    if(pct>0.75) return COLORS.accent;
+    if(pct>0.4)  return COLORS.amber;
+    return COLORS.blue;
+  });
+  if(hoursChart) hoursChart.destroy();
+  hoursChart = new Chart(document.getElementById('hoursChart').getContext('2d'),{
+    type:'bar',
+    data:{labels,datasets:[{label:'Bookings',data:values,backgroundColor:colors,borderRadius:4}]},
+    options:{plugins:{legend:{display:false}},scales:{
+      x:{ticks:{color:'#6b7280'},grid:{display:false}},
+      y:{ticks:{color:'#6b7280'},grid:{color:COLORS.muted}}
+    }}
+  });
+}
+
+// ── Cancellation donut ───────────────────────────────────────────
+async function loadCancellations() {
+  const d = await api('/analytics/api/cancellations/');
+  document.getElementById('cancel-ms').textContent = d._query_ms ? d._query_ms+'ms' : '';
+  if(cancelChart) cancelChart.destroy();
+  const segments = [
+    {label:'Paid',       val:d.paid,      color:COLORS.green},
+    {label:'Cancelled',  val:d.cancelled, color:COLORS.amber},
+    {label:'Failed',     val:d.failed,    color:COLORS.accent},
+    {label:'Expired',    val:d.expired,   color:COLORS.muted},
+  ];
+  cancelChart = new Chart(document.getElementById('cancelChart').getContext('2d'),{
+    type:'doughnut',
+    data:{
+      labels:segments.map(s=>s.label),
+      datasets:[{data:segments.map(s=>s.val),backgroundColor:segments.map(s=>s.color),borderWidth:0,hoverOffset:6}]
+    },
+    options:{plugins:{legend:{display:false}},cutout:'70%'}
+  });
+  const leg = segments.map(s=>`
+    <div class="legend-row">
+      <span><span class="legend-dot" style="background:${s.color};"></span>${s.label}</span>
+      <span style="font-weight:600;">${fmtN(s.val)} <span style="color:var(--muted);font-size:.72rem;">(${d.total?Math.round(s.val/d.total*100):0}%)</span></span>
+    </div>`).join('');
+  document.getElementById('cancel-legend').innerHTML =
+    leg + `<div class="legend-row" style="border-top:1px solid var(--border);padding-top:.5rem;margin-top:.25rem;">
+      <span style="font-weight:700;">Cancel Rate</span>
+      <span class="${d.cancel_rate>20?'status-bad':d.cancel_rate>10?'status-warn':'status-good'}" style="font-size:1.1rem;font-weight:800;">${d.cancel_rate}%</span>
+    </div>`;
+}
+
+// ── Utilities ────────────────────────────────────────────────────
+function fmt(n){return Number(n).toLocaleString('en-IN',{maximumFractionDigits:0});}
+function fmtN(n){if(n>=1000000)return (n/1000000).toFixed(1)+'M';if(n>=1000)return (n/1000).toFixed(1)+'k';return n;}
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+
+async function refreshAll() {
+  const icon = document.getElementById('refresh-icon');
+  icon.style.animation='spin .7s linear infinite';
+  await Promise.allSettled([loadSummary(),loadRevenue('daily'),loadMovies(),loadTheaters(),loadPeakHours(),loadCancellations()]);
+  icon.style.animation='';
+}
+
+async function clearCache() {
+  await fetch('/analytics/api/cache/invalidate/',{method:'POST',headers:{'X-CSRFToken':getCookie('csrftoken'),'X-Requested-With':'XMLHttpRequest'}});
+  refreshAll();
+}
+
+function getCookie(name){const v=document.cookie.match('(^|;) ?'+name+'=([^;]*)(;|$)');return v?v[2]:null;}
+
+// Boot
+refreshAll();
+</script>
+</body>
+</html>

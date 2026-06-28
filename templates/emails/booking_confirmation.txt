@@ -1,0 +1,36 @@
+BookMyShow — Ticket Confirmation
+=================================
+
+Hi {{ user_name }},
+
+Your booking is confirmed! Show this email at the theater entrance.
+
+BOOKING REFERENCE: {{ booking_reference }}
+Booked on: {{ booked_at|date:"D, d M Y \a\t H:i" }}
+
+---------------------------------------
+BOOKING DETAILS
+---------------------------------------
+Movie     : {{ movie_name }} ({{ movie_language }} · {{ movie_genre }})
+Theater   : {{ theater_name }}
+Show Time : {{ show_time|date:"D, d M Y" }} at {{ show_time|date:"H:i" }}
+Seat      : {{ seat_number }}
+Rating    : {{ movie_rating }} / 10
+
+---------------------------------------
+CUSTOMER INFO
+---------------------------------------
+Name  : {{ user_name }}
+Email : {{ user_email }}
+
+---------------------------------------
+IMPORTANT
+---------------------------------------
+• Please arrive 15 minutes before show time.
+• Carry a valid photo ID along with this email.
+• Tickets are non-refundable after booking.
+
+For support, visit: help.bookmyshow.local
+This is an automated email — please do not reply directly.
+
+© {{ booked_at|date:"Y" }} BookMyShow Clone

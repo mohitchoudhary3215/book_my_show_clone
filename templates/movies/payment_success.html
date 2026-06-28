@@ -1,0 +1,160 @@
+{% extends "users/basic.html" %}
+{% block title %}Booking Confirmed — BookMyShow{% endblock %}
+
+{% block content %}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f14; --surface: #1a1a24; --green: #28a745;
+    --text: #f0f0f5; --muted: #8888a0; --border: rgba(255,255,255,0.08); --r: 12px;
+  }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); }
+  *, *::before, *::after { box-sizing: border-box; }
+
+  .success-wrapper { max-width: 600px; margin: 3rem auto; padding: 0 1rem; }
+
+  /* Animated checkmark */
+  .success-icon {
+    width: 80px; height: 80px; border-radius: 50%;
+    background: rgba(40,167,69,0.15); border: 3px solid var(--green);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1.5rem; animation: pop 0.4s cubic-bezier(.36,.07,.19,.97);
+  }
+  .success-icon i { font-size: 2.2rem; color: var(--green); }
+  @keyframes pop {
+    0%   { transform: scale(0.4); opacity: 0; }
+    80%  { transform: scale(1.1); }
+    100% { transform: scale(1);   opacity: 1; }
+  }
+
+  .success-card {
+    background: var(--surface); border: 1px solid rgba(40,167,69,0.3);
+    border-radius: var(--r); overflow: hidden;
+  }
+  .success-header {
+    background: linear-gradient(135deg, #0a2010, #0d3018);
+    padding: 2rem; text-align: center; border-bottom: 1px solid rgba(40,167,69,0.2);
+  }
+  .success-header h1 { font-size: 1.4rem; font-weight: 800; margin: 0 0 0.25rem; }
+  .success-header p  { font-size: 0.85rem; color: rgba(255,255,255,0.5); margin: 0; }
+
+  .ref-box {
+    background: rgba(40,167,69,0.06); border: 2px solid rgba(40,167,69,0.25);
+    border-radius: 8px; padding: 1rem 1.25rem; margin: 1.5rem 2rem 0;
+  }
+  .ref-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+               letter-spacing: 1.5px; color: var(--green); margin-bottom: 4px; }
+  .ref-id { font-size: 1.5rem; font-weight: 800; letter-spacing: 2px; }
+  .ref-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+  .detail-table { padding: 1.5rem 2rem; }
+  .d-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0.6rem 0; font-size: 0.88rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .d-row:last-child { border-bottom: none; }
+  .d-row .lbl { color: var(--muted); }
+  .d-row .val { font-weight: 600; }
+
+  .seat-badge {
+    display: inline-block; padding: 3px 12px; border-radius: 999px;
+    background: rgba(40,167,69,0.15); border: 1px solid rgba(40,167,69,0.35);
+    color: #5dd879; font-size: 0.78rem; font-weight: 700; margin: 2px;
+  }
+
+  .action-bar {
+    padding: 1.5rem 2rem; display: flex; gap: 1rem; flex-wrap: wrap;
+  }
+  .btn-primary {
+    flex: 1; padding: 0.75rem 1rem; border-radius: 8px; font-weight: 700;
+    font-size: 0.9rem; cursor: pointer; text-decoration: none; text-align: center;
+    background: var(--green); color: #fff; border: none; transition: opacity 0.2s;
+  }
+  .btn-primary:hover { opacity: 0.85; color: #fff; text-decoration: none; }
+  .btn-secondary {
+    flex: 1; padding: 0.75rem 1rem; border-radius: 8px; font-weight: 600;
+    font-size: 0.9rem; cursor: pointer; text-decoration: none; text-align: center;
+    background: transparent; color: var(--text);
+    border: 1px solid var(--border); transition: border-color 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--green); color: var(--text); text-decoration: none; }
+
+  .email-notice {
+    margin: 0 2rem 1.5rem;
+    display: flex; align-items: center; gap: 0.5rem;
+    font-size: 0.78rem; color: var(--muted);
+    background: rgba(255,255,255,0.03); border-radius: 6px;
+    padding: 0.5rem 0.75rem;
+  }
+  .email-notice i { color: var(--green); }
+</style>
+
+<div class="success-wrapper">
+  <div class="success-icon"><i class="fas fa-check"></i></div>
+
+  <div class="success-card">
+    <div class="success-header">
+      <h1>🎉 Booking Confirmed!</h1>
+      <p>Your seats are reserved. Enjoy the show!</p>
+    </div>
+
+    <!-- Booking reference (payment order ID formatted) -->
+    <div class="ref-box">
+      <div class="ref-label">Booking Reference</div>
+      <div class="ref-id">BMS-{{ pay_order.id|stringformat:"06d" }}</div>
+      <div class="ref-sub">Razorpay: {{ pay_order.razorpay_payment_id }}</div>
+    </div>
+
+    <!-- Booking details -->
+    <div class="detail-table">
+      {% for booking in bookings %}
+      {% if forloop.first %}
+      <div class="d-row">
+        <span class="lbl">Movie</span>
+        <span class="val">{{ booking.movie.name }}</span>
+      </div>
+      <div class="d-row">
+        <span class="lbl">Theater</span>
+        <span class="val">{{ booking.theater.name }}</span>
+      </div>
+      <div class="d-row">
+        <span class="lbl">Showtime</span>
+        <span class="val">{{ booking.theater.time|date:"D, d M Y · H:i" }}</span>
+      </div>
+      {% endif %}
+      {% endfor %}
+      <div class="d-row">
+        <span class="lbl">Seats</span>
+        <span class="val">
+          {% for booking in bookings %}
+          <span class="seat-badge">{{ booking.seat.seat_number }}</span>
+          {% endfor %}
+        </span>
+      </div>
+      <div class="d-row">
+        <span class="lbl">Amount Paid</span>
+        <span class="val" style="color:var(--green);">
+          ₹{{ pay_order.amount_paise|floatformat:0 }}
+        </span>
+      </div>
+      <div class="d-row">
+        <span class="lbl">Paid on</span>
+        <span class="val">{{ pay_order.paid_at|date:"D, d M Y · H:i" }}</span>
+      </div>
+    </div>
+
+    <!-- Email notice -->
+    <div class="email-notice">
+      <i class="fas fa-envelope"></i>
+      A confirmation email has been sent to {{ request.user.email }}
+    </div>
+
+    <!-- Actions -->
+    <div class="action-bar">
+      <a href="{% url 'profile' %}" class="btn-primary">View My Bookings</a>
+      <a href="{% url 'movie_list' %}" class="btn-secondary">Browse More Movies</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

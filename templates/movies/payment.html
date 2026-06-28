@@ -1,0 +1,304 @@
+{% extends "users/basic.html" %}
+{% block title %}Complete Payment — {{ theater.movie.name }}{% endblock %}
+
+{% block content %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg:       #0f0f14;
+    --surface:  #1a1a24;
+    --accent:   #e21a2c;
+    --text:     #f0f0f5;
+    --muted:    #8888a0;
+    --border:   rgba(255,255,255,0.08);
+    --r:        12px;
+    --green:    #28a745;
+  }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); }
+  *, *::before, *::after { box-sizing: border-box; }
+
+  .pay-wrapper {
+    max-width: 560px;
+    margin: 3rem auto;
+    padding: 0 1rem;
+  }
+  .pay-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    overflow: hidden;
+  }
+  .pay-header {
+    background: linear-gradient(135deg,#1a0408 0%,#3d0a12 100%);
+    padding: 1.5rem 2rem;
+    border-bottom: 1px solid rgba(226,26,44,0.3);
+  }
+  .pay-header h1 {
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin: 0 0 0.25rem;
+  }
+  .pay-header p { font-size:0.85rem; color:rgba(255,255,255,0.55); margin:0; }
+
+  .pay-body { padding: 1.75rem 2rem; }
+
+  /* Order summary */
+  .order-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.6rem 0;
+    font-size: 0.9rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .order-row:last-child { border-bottom: none; }
+  .order-row .label { color: var(--muted); }
+  .order-row .value { font-weight: 600; }
+  .total-row { padding: 0.9rem 0 0; }
+  .total-row .label { font-size: 1rem; font-weight: 600; color: var(--text); }
+  .total-row .value { font-size: 1.3rem; font-weight: 800; color: var(--green); }
+
+  /* Seat pills */
+  .seat-pill {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: rgba(226,26,44,0.15);
+    border: 1px solid rgba(226,26,44,0.3);
+    color: #ff8090;
+    font-size: 0.78rem;
+    font-weight: 600;
+    margin: 2px;
+  }
+
+  /* Timer */
+  .timer-bar {
+    background: rgba(255,193,7,0.08);
+    border: 1px solid rgba(255,193,7,0.25);
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+    color: #ffc107;
+    margin-bottom: 1.25rem;
+  }
+  #countdown { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  /* Pay button */
+  .btn-pay {
+    width: 100%;
+    padding: 0.9rem;
+    background: linear-gradient(135deg, #e21a2c, #b01020);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    letter-spacing: 0.5px;
+  }
+  .btn-pay:hover { opacity: 0.9; }
+  .btn-pay:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Cancel link */
+  .cancel-link {
+    display: block;
+    text-align: center;
+    margin-top: 0.75rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .cancel-link:hover { color: var(--accent); }
+
+  /* Security badge */
+  .security-note {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 1rem;
+    justify-content: center;
+  }
+  .security-note i { color: var(--green); }
+</style>
+
+<div class="pay-wrapper">
+  <div class="pay-card">
+
+    <div class="pay-header">
+      <h1>🎟️ Complete Your Booking</h1>
+      <p>Secure payment powered by Razorpay</p>
+    </div>
+
+    <div class="pay-body">
+
+      <!-- Timer -->
+      <div class="timer-bar">
+        <i class="fas fa-clock"></i>
+        Session expires in <span id="countdown">{{ timeout_minutes }}:00</span>
+      </div>
+
+      <!-- Order summary -->
+      <div style="margin-bottom:1.5rem;">
+        <div class="order-row">
+          <span class="label">Movie</span>
+          <span class="value">{{ theater.movie.name }}</span>
+        </div>
+        <div class="order-row">
+          <span class="label">Theater</span>
+          <span class="value">{{ theater.name }}</span>
+        </div>
+        <div class="order-row">
+          <span class="label">Showtime</span>
+          <span class="value">{{ theater.time|date:"D, d M Y · H:i" }}</span>
+        </div>
+        <div class="order-row">
+          <span class="label">Seats</span>
+          <span class="value">
+            {% for seat in seat_objs %}
+            <span class="seat-pill">{{ seat.seat_number }}</span>
+            {% endfor %}
+          </span>
+        </div>
+        <div class="order-row">
+          <span class="label">Price per seat</span>
+          <span class="value">₹{{ pay_order.PRICE_PER_SEAT_PAISE|floatformat:0 | default:"199" }}</span>
+        </div>
+        <div class="order-row total-row">
+          <span class="label">Total Amount</span>
+          <span class="value">₹{{ amount_inr|floatformat:0 }}</span>
+        </div>
+      </div>
+
+      <!-- Pay button -->
+      <button id="rzp-button" class="btn-pay" type="button">
+        <i class="fas fa-lock" style="margin-right:6px;"></i>
+        Pay ₹{{ amount_inr|floatformat:0 }} Securely
+      </button>
+
+      <a href="{% url 'payment_cancel' pay_order.id %}" class="cancel-link" id="cancel-link">
+        Cancel and go back
+      </a>
+
+      <div class="security-note">
+        <i class="fas fa-shield-alt"></i>
+        256-bit SSL encrypted · Powered by Razorpay
+      </div>
+
+    </div><!-- /pay-body -->
+  </div><!-- /pay-card -->
+</div>
+
+<!--
+  HIDDEN FORM — submitted programmatically after Razorpay callback.
+
+  Security design:
+  ─────────────────────────────────────────────────────────────────
+  1. The form POSTs to /movies/payment/verify/ with the three tokens
+     returned by Razorpay's JS SDK.
+  2. payment_verify VIEW recomputes the HMAC-SHA256 over
+     "order_id|payment_id" using RAZORPAY_KEY_SECRET and compares
+     with razorpay_signature using hmac.compare_digest (timing-safe).
+  3. A Booking is ONLY created if this server-side check passes.
+  4. Frontend success callbacks are NEVER trusted on their own.
+  ─────────────────────────────────────────────────────────────────
+-->
+<form id="payment-form" method="POST" action="{% url 'payment_verify' %}" style="display:none;">
+  {% csrf_token %}
+  <input type="hidden" name="razorpay_payment_id" id="rzp_payment_id">
+  <input type="hidden" name="razorpay_order_id"   id="rzp_order_id"   value="{{ pay_order.razorpay_order_id }}">
+  <input type="hidden" name="razorpay_signature"  id="rzp_signature">
+</form>
+
+<!-- Razorpay Checkout JS — loaded only on this page, not globally -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // ── Countdown timer ──────────────────────────────────────────────
+  var totalSeconds = {{ timeout_minutes }} * 60;
+  var countdownEl  = document.getElementById('countdown');
+  var payBtn       = document.getElementById('rzp-button');
+
+  var timer = setInterval(function () {
+    totalSeconds -= 1;
+    if (totalSeconds <= 0) {
+      clearInterval(timer);
+      countdownEl.textContent = '0:00';
+      payBtn.disabled = true;
+      payBtn.textContent = 'Session expired — please go back and retry';
+      // Redirect to cancel endpoint so the PaymentOrder is marked EXPIRED
+      window.location.href = "{% url 'payment_cancel' pay_order.id %}";
+      return;
+    }
+    var m = Math.floor(totalSeconds / 60);
+    var s = totalSeconds % 60;
+    countdownEl.textContent = m + ':' + (s < 10 ? '0' : '') + s;
+    // Turn timer red in the last 60 seconds
+    if (totalSeconds <= 60) countdownEl.style.color = '#e21a2c';
+  }, 1000);
+
+  // ── Razorpay checkout options ─────────────────────────────────────
+  var options = {
+    key:         '{{ razorpay_key_id }}',
+    amount:      {{ pay_order.amount_paise }},
+    currency:    'INR',
+    name:        'BookMyShow Clone',
+    description: '{{ theater.movie.name }} — {{ theater.name }}',
+    order_id:    '{{ pay_order.razorpay_order_id }}',
+    prefill: {
+      name:  '{{ request.user.get_full_name|default:request.user.username }}',
+      email: '{{ request.user.email }}',
+    },
+    theme:  { color: '#e21a2c' },
+    modal: {
+      // Called when user presses the X on the Razorpay modal
+      ondismiss: function () {
+        clearInterval(timer);
+        window.location.href = "{% url 'payment_cancel' pay_order.id %}";
+      },
+    },
+    // ────────────────────────────────────────────────────────────────
+    // handler: called by Razorpay JS on successful payment capture.
+    // We NEVER trust this callback alone — we submit the three tokens
+    // to our server where HMAC-SHA256 verification is performed.
+    // Booking objects are only created after that server-side check.
+    // ────────────────────────────────────────────────────────────────
+    handler: function (response) {
+      clearInterval(timer);
+      document.getElementById('rzp_payment_id').value = response.razorpay_payment_id;
+      document.getElementById('rzp_order_id').value   = response.razorpay_order_id;
+      document.getElementById('rzp_signature').value  = response.razorpay_signature;
+      payBtn.disabled = true;
+      payBtn.textContent = 'Verifying payment…';
+      document.getElementById('payment-form').submit();
+    },
+  };
+
+  var rzp = new Razorpay(options);
+
+  // Surface Razorpay-reported failures to the user
+  rzp.on('payment.failed', function (resp) {
+    clearInterval(timer);
+    alert(
+      'Payment failed: ' + (resp.error.description || 'Unknown error') +
+      '\nError code: ' + (resp.error.code || 'N/A')
+    );
+    window.location.href = "{% url 'payment_cancel' pay_order.id %}";
+  });
+
+  payBtn.addEventListener('click', function () {
+    rzp.open();
+  });
+})();
+</script>
+
+{% endblock %}

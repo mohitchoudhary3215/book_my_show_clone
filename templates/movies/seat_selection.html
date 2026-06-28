@@ -1,0 +1,536 @@
+{% extends "users/basic.html" %}
+{% block title %}Select Seats — {{ theaters.movie.name }}{% endblock %}
+
+{% block content %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+  /* ── Design tokens ─────────────────────────────────────────────── */
+  :root {
+    --bg:        #0f0f14;
+    --surface:   #1a1a24;
+    --surface2:  #23232f;
+    --text:      #f0f0f5;
+    --muted:     #8888a0;
+    --border:    rgba(255,255,255,0.08);
+    --green:     #28a745;
+    --amber:     #ffc107;
+    --red:       #e21a2c;
+    --r:         12px;
+    --ease:      0.2s ease;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); margin: 0; }
+
+  .page-wrap {
+    max-width: 780px;
+    margin: 2rem auto;
+    padding: 0 1rem 3rem;
+  }
+
+  /* ── Header card ───────────────────────────────────────────────── */
+  .info-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .movie-title { font-size: 1.1rem; font-weight: 700; margin: 0 0 0.2rem; }
+  .show-meta   { font-size: 0.82rem; color: var(--muted); margin: 0; }
+  .badge-pill {
+    display: inline-block; padding: 3px 12px; border-radius: 999px;
+    font-size: 0.75rem; font-weight: 600;
+    background: rgba(40,167,69,0.12); color: #5dd879;
+    border: 1px solid rgba(40,167,69,0.3);
+  }
+
+  /* ── Error banner ──────────────────────────────────────────────── */
+  .error-banner {
+    background: rgba(226,26,44,0.1);
+    border: 1px solid rgba(226,26,44,0.35);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    font-size: 0.88rem;
+    color: #ff8090;
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+
+  /* ── Live update bar ───────────────────────────────────────────── */
+  .live-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 0.75rem; color: var(--muted);
+    margin-bottom: 0.6rem;
+  }
+  .live-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+    display: inline-block; margin-right: 5px;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.4; transform: scale(0.7); }
+  }
+
+  /* ── Screen bar ────────────────────────────────────────────────── */
+  .screen-bar {
+    background: linear-gradient(to bottom, #444, #222);
+    border-radius: 4px 4px 60% 60% / 4px 4px 20px 20px;
+    height: 40px;
+    text-align: center;
+    line-height: 40px;
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    color: rgba(255,255,255,0.3);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+
+  /* ── Seat grid ─────────────────────────────────────────────────── */
+  .seat-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 1.5rem;
+    padding: 1.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+  }
+
+  /*
+    THREE SEAT STATES
+    -----------------
+    available  — can be selected (white border, green on hover)
+    reserved   — temporarily locked by another user (amber, pulsing)
+                 Seat is NOT selectable; title explains the situation.
+    booked     — permanently taken (dark grey, not-allowed cursor)
+    selected   — user has clicked this seat (green, will be submitted)
+  */
+  .seat-btn {
+    width: 36px; height: 36px;
+    border-radius: 6px;
+    border: 2px solid;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.65rem; font-weight: 700;
+    cursor: pointer;
+    transition: transform var(--ease), background var(--ease), border-color var(--ease);
+    position: relative;
+    user-select: none;
+  }
+
+  /* available */
+  .seat-btn.available {
+    border-color: rgba(40,167,69,0.5);
+    background: rgba(40,167,69,0.06);
+    color: #5dd879;
+  }
+  .seat-btn.available:hover {
+    background: rgba(40,167,69,0.2);
+    border-color: var(--green);
+    transform: translateY(-2px) scale(1.08);
+  }
+
+  /* selected (by current user) */
+  .seat-btn.selected {
+    border-color: var(--green);
+    background: var(--green);
+    color: #fff;
+    transform: scale(1.05);
+    box-shadow: 0 0 10px rgba(40,167,69,0.4);
+  }
+
+  /*
+    RESERVED state — shown for seats locked by another user.
+    Uses amber colour to distinguish from permanently booked (grey).
+    The pulsing animation draws attention so users know to wait.
+  */
+  .seat-btn.reserved {
+    border-color: rgba(255,193,7,0.5);
+    background: rgba(255,193,7,0.08);
+    color: var(--amber);
+    cursor: not-allowed;
+    animation: seat-pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes seat-pulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(255,193,7,0.3); }
+    50%      { box-shadow: 0 0 0 5px rgba(255,193,7,0); }
+  }
+
+  /* booked */
+  .seat-btn.booked {
+    border-color: rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.04);
+    color: rgba(255,255,255,0.18);
+    cursor: not-allowed;
+  }
+
+  /* ── Legend ────────────────────────────────────────────────────── */
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center;
+    font-size: 0.78rem; color: var(--muted);
+    margin-bottom: 1.5rem;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-swatch {
+    width: 18px; height: 18px; border-radius: 4px; border: 2px solid;
+  }
+  .swatch-available { background: rgba(40,167,69,0.06);  border-color: rgba(40,167,69,0.5); }
+  .swatch-selected  { background: var(--green);           border-color: var(--green); }
+  .swatch-reserved  { background: rgba(255,193,7,0.08);  border-color: rgba(255,193,7,0.5); }
+  .swatch-booked    { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.1); }
+
+  /* ── Summary bar ───────────────────────────────────────────────── */
+  .summary-bar {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    font-size: 0.88rem;
+  }
+  .summary-seats { font-weight: 600; }
+  .summary-price { font-size: 1.2rem; font-weight: 800; color: var(--green); }
+
+  /* ── CTA button ────────────────────────────────────────────────── */
+  .btn-proceed {
+    width: 100%;
+    padding: 0.9rem;
+    background: linear-gradient(135deg, var(--red), #b01020);
+    color: #fff; border: none; border-radius: 8px;
+    font-size: 1rem; font-weight: 700; cursor: pointer;
+    transition: opacity var(--ease);
+    letter-spacing: 0.4px;
+  }
+  .btn-proceed:hover:not(:disabled) { opacity: 0.88; }
+  .btn-proceed:disabled {
+    opacity: 0.4; cursor: not-allowed;
+  }
+
+  /* ── Reservation notice ────────────────────────────────────────── */
+  .reservation-notice {
+    display: flex; align-items: center; gap: 0.5rem;
+    font-size: 0.75rem; color: var(--muted);
+    margin-top: 0.75rem;
+    justify-content: center;
+  }
+  .reservation-notice i { color: var(--amber); }
+</style>
+
+<div class="page-wrap">
+
+  <!-- Info header -->
+  <div class="info-card">
+    <div>
+      <p class="movie-title">{{ theaters.movie.name }}</p>
+      <p class="show-meta">{{ theaters.name }} &nbsp;·&nbsp; {{ theaters.time|date:"D, d M Y · H:i" }}</p>
+    </div>
+    <span class="badge-pill">{{ seats|length }} Seats Available</span>
+  </div>
+
+  <!-- Error -->
+  {% if error %}
+  <div class="error-banner" id="error-banner">
+    <i class="fas fa-exclamation-circle"></i> {{ error }}
+  </div>
+  {% endif %}
+
+  <!-- Live status bar -->
+  <div class="live-bar">
+    <span><span class="live-dot"></span>Seat map updates every 10 s</span>
+    <span id="last-updated">Loaded just now</span>
+  </div>
+
+  <!-- Screen -->
+  <div class="screen-bar">SCREEN THIS WAY</div>
+
+  <!--
+    SEAT FORM
+    ─────────────────────────────────────────────────────────────────────
+    Hidden checkboxes store selected seat IDs. The seat buttons (divs)
+    toggle them. Each seat div has data-seat-id and data-status which
+    the AJAX updater writes to dynamically:
+
+      data-status="available"   → green, clickable
+      data-status="reserved"    → amber pulsing, not clickable, title tooltip
+      data-status="booked"      → grey, not clickable
+
+    The AJAX poller (below) calls /movies/theater/<id>/seats/status/
+    every 10 seconds and updates each seat div's data-status + class.
+    If a seat the user had selected becomes reserved, the checkbox is
+    unchecked and the selection is removed from the summary.
+    ─────────────────────────────────────────────────────────────────────
+  -->
+  <form method="POST" id="seat-form">
+    {% csrf_token %}
+
+    <!-- Hidden seat checkboxes (managed by JS) -->
+    <div id="hidden-checkboxes" style="display:none;">
+      {% for seat in seats %}
+      {% if not seat.is_booked %}
+      <input type="checkbox"
+             name="seats"
+             value="{{ seat.id }}"
+             id="chk-{{ seat.id }}">
+      {% endif %}
+      {% endfor %}
+    </div>
+
+    <!-- Visual seat grid -->
+    <div class="seat-grid" id="seat-grid">
+      {% for seat in seats %}
+      {% if seat.is_booked %}
+      <div class="seat-btn booked"
+           data-seat-id="{{ seat.id }}"
+           data-seat-num="{{ seat.seat_number }}"
+           data-status="booked"
+           title="Seat {{ seat.seat_number }} — permanently booked">
+        {{ seat.seat_number }}
+      </div>
+      {% else %}
+      <div class="seat-btn available"
+           data-seat-id="{{ seat.id }}"
+           data-seat-num="{{ seat.seat_number }}"
+           data-status="available"
+           id="seat-btn-{{ seat.id }}"
+           role="checkbox"
+           aria-checked="false"
+           tabindex="0"
+           title="Seat {{ seat.seat_number }}">
+        {{ seat.seat_number }}
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+
+    <!-- Legend -->
+    <div class="legend">
+      <div class="legend-item">
+        <div class="legend-swatch swatch-available"></div> Available
+      </div>
+      <div class="legend-item">
+        <div class="legend-swatch swatch-selected"></div> Your Selection
+      </div>
+      <div class="legend-item">
+        <div class="legend-swatch swatch-reserved"></div>
+        Reserved (2-min lock)
+      </div>
+      <div class="legend-item">
+        <div class="legend-swatch swatch-booked"></div> Sold Out
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="summary-bar">
+      <span class="summary-seats" id="summary-text">No seats selected</span>
+      <span class="summary-price" id="summary-price" style="display:none;"></span>
+    </div>
+
+    <button type="submit" class="btn-proceed" id="proceed-btn" disabled>
+      <i class="fas fa-lock" style="margin-right:6px;"></i>
+      Proceed to Payment
+    </button>
+
+    <p class="reservation-notice">
+      <i class="fas fa-hourglass-half"></i>
+      Seats are reserved for 2 minutes after you proceed. Complete payment before time runs out.
+    </p>
+  </form>
+
+</div><!-- /page-wrap -->
+
+<!--
+  SEAT MAP JAVASCRIPT
+  ────────────────────────────────────────────────────────────────────────
+  Two concerns:
+  1. Toggle logic — clicking available seat toggles its selected state.
+  2. AJAX poller — every 10 seconds, fetches seat status from the server
+     and updates any seats that have changed state.
+
+  Race condition UI handling:
+  - If seat was selected but becomes "reserved" in a poll response,
+    the selection is removed and the user is notified via an alert.
+  - The server still enforces locking regardless of what the client sees;
+    the UI update is purely informational UX.
+  ────────────────────────────────────────────────────────────────────────
+-->
+<script>
+(function () {
+  'use strict';
+
+  var PRICE_PER_SEAT = 199;      // ₹199 — mirrors server-side constant
+  var POLL_INTERVAL  = 10000;    // 10 s
+  var THEATER_ID     = {{ theaters.id }};
+  var STATUS_URL     = "{% url 'seat_status_api' theaters.id %}";
+
+  var selectedSeats  = {};       // { seat_id: seat_number }
+  var proceedBtn     = document.getElementById('proceed-btn');
+
+  // ── 1. Seat click toggle ────────────────────────────────────────
+  document.getElementById('seat-grid').addEventListener('click', function (e) {
+    var btn = e.target.closest('.seat-btn');
+    if (!btn) return;
+
+    var status = btn.dataset.status;
+    if (status === 'booked' || status === 'reserved') return;  // not selectable
+
+    var seatId  = btn.dataset.seatId;
+    var seatNum = btn.dataset.seatNum;
+    var chk     = document.getElementById('chk-' + seatId);
+    if (!chk) return;
+
+    if (selectedSeats[seatId]) {
+      // Deselect
+      delete selectedSeats[seatId];
+      chk.checked = false;
+      btn.classList.remove('selected');
+      btn.classList.add('available');
+      btn.setAttribute('aria-checked', 'false');
+    } else {
+      // Select
+      selectedSeats[seatId] = seatNum;
+      chk.checked = true;
+      btn.classList.remove('available');
+      btn.classList.add('selected');
+      btn.setAttribute('aria-checked', 'true');
+    }
+    updateSummary();
+  });
+
+  // Keyboard accessibility
+  document.getElementById('seat-grid').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      e.target.click();
+    }
+  });
+
+  function updateSummary() {
+    var count  = Object.keys(selectedSeats).length;
+    var sumTxt = document.getElementById('summary-text');
+    var sumPrc = document.getElementById('summary-price');
+
+    if (count === 0) {
+      sumTxt.textContent = 'No seats selected';
+      sumPrc.style.display = 'none';
+      proceedBtn.disabled = true;
+    } else {
+      var nums = Object.values(selectedSeats).join(', ');
+      sumTxt.textContent = count + ' seat' + (count > 1 ? 's' : '') + ' selected: ' + nums;
+      sumPrc.textContent = '₹' + (count * PRICE_PER_SEAT);
+      sumPrc.style.display = '';
+      proceedBtn.disabled = false;
+    }
+  }
+
+  // ── 2. Real-time AJAX seat status poller ─────────────────────────
+  /*
+    Polls /movies/theater/<id>/seats/status/ every 10 seconds.
+    The server cleans expired reservations opportunistically before
+    responding, so the client always sees the true current state.
+
+    On each poll response, for every seat:
+      available → no action needed (unless it was reserved, now free)
+      reserved  → mark amber; deselect if user had it selected
+      booked    → mark grey; deselect if user had it selected
+
+    This handles the edge case where two users have the seat map open
+    and User A reserves seats — User B's map updates within 10 seconds
+    to show those seats as reserved (amber pulsing).
+  */
+  function pollSeatStatus() {
+    fetch(STATUS_URL, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data) return;
+
+        var now = new Date();
+        document.getElementById('last-updated').textContent =
+          'Updated ' + now.toLocaleTimeString();
+
+        var deselected = [];
+        Object.entries(data.seats).forEach(function ([seatId, status]) {
+          var btn = document.getElementById('seat-btn-' + seatId);
+          if (!btn) return;  // permanently booked seat — no JS btn
+
+          var currentStatus = btn.dataset.status;
+          if (currentStatus === status) return;  // no change
+
+          // Update data attribute
+          btn.dataset.status = status;
+
+          if (status === 'reserved') {
+            // Deselect if user had this seat selected
+            if (selectedSeats[seatId]) {
+              deselected.push(selectedSeats[seatId]);
+              delete selectedSeats[seatId];
+              var chk = document.getElementById('chk-' + seatId);
+              if (chk) chk.checked = false;
+            }
+            btn.className = 'seat-btn reserved';
+            btn.setAttribute('aria-checked', 'false');
+            btn.title = 'Seat ' + btn.dataset.seatNum +
+              ' — reserved by another user for ~' + data.reservation_minutes + ' min';
+
+          } else if (status === 'booked') {
+            if (selectedSeats[seatId]) {
+              deselected.push(selectedSeats[seatId]);
+              delete selectedSeats[seatId];
+              var chk2 = document.getElementById('chk-' + seatId);
+              if (chk2) chk2.checked = false;
+            }
+            btn.className = 'seat-btn booked';
+            btn.setAttribute('aria-checked', 'false');
+            btn.title = 'Seat ' + btn.dataset.seatNum + ' — sold out';
+
+          } else if (status === 'available') {
+            // Was reserved/booked, now free again
+            btn.className = 'seat-btn available';
+            btn.title = 'Seat ' + btn.dataset.seatNum;
+          }
+        });
+
+        if (deselected.length > 0) {
+          updateSummary();
+          // Non-intrusive status update instead of blocking alert
+          var banner = document.getElementById('error-banner');
+          if (!banner) {
+            banner = document.createElement('div');
+            banner.id = 'error-banner';
+            banner.className = 'error-banner';
+            document.querySelector('.page-wrap').insertBefore(
+              banner,
+              document.getElementById('seat-grid').parentElement.previousElementSibling
+            );
+          }
+          banner.innerHTML =
+            '<i class="fas fa-exclamation-circle"></i> Seat(s) ' +
+            deselected.join(', ') +
+            ' were just taken. Please select different seats.';
+        }
+      })
+      .catch(function () { /* network error — will retry next poll */ });
+  }
+
+  // Start polling after a short delay, then repeat
+  setTimeout(function () {
+    pollSeatStatus();
+    setInterval(pollSeatStatus, POLL_INTERVAL);
+  }, 2000);
+
+})();
+</script>
+
+{% endblock %}

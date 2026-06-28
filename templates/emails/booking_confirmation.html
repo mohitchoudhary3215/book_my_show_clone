@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Booking Confirmation — BookMyShow</title>
+  <style>
+    /* --------------------------------------------------------
+       Inline styles used for maximum email client compatibility.
+       Gmail, Outlook, Apple Mail all strip <style> tags from
+       <head>, so all critical styles are inlined below too.
+    -------------------------------------------------------- */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      background-color: #f4f4f8;
+      color: #1a1a2e;
+    }
+    a { color: #e21a2c; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f4f8;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+
+  <!-- Outer wrapper -->
+  <table width="100%" cellpadding="0" cellspacing="0" border="0"
+         style="background-color:#f4f4f8;padding:32px 16px;">
+    <tr>
+      <td align="center">
+
+        <!-- Card -->
+        <table width="600" cellpadding="0" cellspacing="0" border="0"
+               style="max-width:600px;width:100%;background:#ffffff;
+                      border-radius:12px;overflow:hidden;
+                      box-shadow:0 4px 24px rgba(0,0,0,0.08);">
+
+          <!-- ── Header ───────────────────────────────────────── -->
+          <tr>
+            <td style="background:linear-gradient(135deg,#1a0408 0%,#3d0a12 100%);
+                        padding:32px 40px;text-align:center;">
+              <div style="font-size:26px;font-weight:800;color:#ffffff;
+                          letter-spacing:-0.5px;">
+                🎬 BookMyShow
+              </div>
+              <div style="margin-top:6px;font-size:13px;color:rgba(255,255,255,0.6);
+                          letter-spacing:2px;text-transform:uppercase;">
+                Ticket Confirmation
+              </div>
+            </td>
+          </tr>
+
+          <!-- ── Success banner ───────────────────────────────── -->
+          <tr>
+            <td style="background:#e21a2c;padding:14px 40px;text-align:center;">
+              <span style="font-size:14px;font-weight:700;color:#ffffff;
+                           letter-spacing:0.5px;">
+                ✅ &nbsp; Booking Confirmed!
+              </span>
+            </td>
+          </tr>
+
+          <!-- ── Greeting ──────────────────────────────────────── -->
+          <tr>
+            <td style="padding:32px 40px 8px;">
+              <p style="font-size:18px;font-weight:600;color:#1a1a2e;">
+                Hi {{ user_name }},
+              </p>
+              <p style="margin-top:10px;font-size:14px;color:#555;line-height:1.6;">
+                Your seats are confirmed! Show this email (or your booking
+                reference below) at the theater entrance.
+              </p>
+            </td>
+          </tr>
+
+          <!-- ── Booking reference pill ────────────────────────── -->
+          <tr>
+            <td style="padding:16px 40px;">
+              <table cellpadding="0" cellspacing="0" border="0"
+                     style="background:#fff5f6;border:2px solid #e21a2c;
+                            border-radius:8px;width:100%;">
+                <tr>
+                  <td style="padding:16px 20px;">
+                    <div style="font-size:11px;color:#e21a2c;font-weight:700;
+                                text-transform:uppercase;letter-spacing:1.5px;">
+                      Booking Reference
+                    </div>
+                    <div style="font-size:26px;font-weight:800;color:#1a1a2e;
+                                letter-spacing:2px;margin-top:4px;">
+                      {{ booking_reference }}
+                    </div>
+                    <div style="font-size:11px;color:#888;margin-top:4px;">
+                      Booked on {{ booked_at|date:"D, d M Y \a\t H:i" }} IST
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- ── Movie + Seat details ──────────────────────────── -->
+          <tr>
+            <td style="padding:8px 40px 24px;">
+
+              <!-- Section title -->
+              <div style="font-size:11px;font-weight:700;color:#888;
+                          text-transform:uppercase;letter-spacing:1.5px;
+                          border-bottom:1px solid #eee;padding-bottom:8px;
+                          margin-bottom:16px;">
+                Booking Details
+              </div>
+
+              <!-- Detail rows -->
+              <table cellpadding="0" cellspacing="0" border="0" width="100%">
+
+                <tr>
+                  <td style="padding:8px 0;width:140px;font-size:13px;
+                              color:#888;vertical-align:top;">🎥 Movie</td>
+                  <td style="padding:8px 0;font-size:14px;font-weight:600;
+                              color:#1a1a2e;">
+                    {{ movie_name }}
+                    <span style="font-size:12px;font-weight:400;color:#888;">
+                      &nbsp;({{ movie_language }} · {{ movie_genre }})
+                    </span>
+                  </td>
+                </tr>
+
+                <tr>
+                  <td style="padding:8px 0;font-size:13px;color:#888;
+                              vertical-align:top;">🏛️ Theater</td>
+                  <td style="padding:8px 0;font-size:14px;font-weight:600;
+                              color:#1a1a2e;">
+                    {{ theater_name }}
+                  </td>
+                </tr>
+
+                <tr>
+                  <td style="padding:8px 0;font-size:13px;color:#888;
+                              vertical-align:top;">📅 Show Time</td>
+                  <td style="padding:8px 0;font-size:14px;font-weight:600;
+                              color:#1a1a2e;">
+                    {{ show_time|date:"D, d M Y" }}
+                    &nbsp;at&nbsp;
+                    <span style="color:#e21a2c;">{{ show_time|date:"H:i" }}</span>
+                  </td>
+                </tr>
+
+                <tr>
+                  <td style="padding:8px 0;font-size:13px;color:#888;
+                              vertical-align:top;">💺 Seat</td>
+                  <td style="padding:8px 0;">
+                    <span style="display:inline-block;padding:4px 14px;
+                                 background:#e21a2c;color:#fff;font-size:14px;
+                                 font-weight:700;border-radius:6px;">
+                      {{ seat_number }}
+                    </span>
+                  </td>
+                </tr>
+
+                <tr>
+                  <td style="padding:8px 0;font-size:13px;color:#888;
+                              vertical-align:top;">⭐ Rating</td>
+                  <td style="padding:8px 0;font-size:14px;color:#1a1a2e;">
+                    {{ movie_rating }} / 10
+                  </td>
+                </tr>
+
+              </table>
+            </td>
+          </tr>
+
+          <!-- ── Customer info ─────────────────────────────────── -->
+          <tr>
+            <td style="padding:0 40px 24px;">
+              <div style="background:#f8f8fc;border-radius:8px;padding:16px 20px;">
+                <div style="font-size:11px;font-weight:700;color:#888;
+                            text-transform:uppercase;letter-spacing:1.5px;
+                            margin-bottom:10px;">
+                  Customer Info
+                </div>
+                <div style="font-size:13px;color:#444;line-height:1.8;">
+                  <strong>Name:</strong> {{ user_name }}<br>
+                  <strong>Email:</strong> {{ user_email }}
+                </div>
+              </div>
+            </td>
+          </tr>
+
+          <!-- ── Important notice ──────────────────────────────── -->
+          <tr>
+            <td style="padding:0 40px 32px;">
+              <div style="border-left:3px solid #e21a2c;padding-left:14px;">
+                <p style="font-size:12px;color:#888;line-height:1.7;">
+                  Please arrive <strong>15 minutes</strong> before show time.
+                  Carry a valid photo ID along with this confirmation.
+                  Tickets are non-refundable after booking.
+                </p>
+              </div>
+            </td>
+          </tr>
+
+          <!-- ── Footer ────────────────────────────────────────── -->
+          <tr>
+            <td style="background:#1a1a2e;padding:24px 40px;text-align:center;">
+              <p style="font-size:12px;color:rgba(255,255,255,0.5);line-height:1.7;">
+                This is an automated email — please do not reply directly.<br>
+                For support, visit
+                <a href="#" style="color:#e21a2c;">help.bookmyshow.local</a>
+                &nbsp;·&nbsp;
+                &copy; {{ booked_at|date:"Y" }} BookMyShow Clone
+              </p>
+            </td>
+          </tr>
+
+        </table>
+        <!-- /Card -->
+
+      </td>
+    </tr>
+  </table>
+  <!-- /Outer wrapper -->
+
+</body>
+</html>

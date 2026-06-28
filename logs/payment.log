@@ -1,0 +1,3 @@
+2026-06-28 19:16:51 [INFO] payment_service: Signature VALID | order=order_ABC123 payment=pay_XYZ789
+2026-06-28 19:16:51 [WARNING] payment_service: Signature INVALID | order=order_ABC123 payment=pay_XYZ789
+2026-06-28 19:19:20 [WARNING] payment_service: Webhook signature INVALID — possible spoofing attempt.
