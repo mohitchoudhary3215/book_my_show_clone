@@ -25,3 +25,7 @@
 2026-06-28 19:49:05 [INFO] reservation_service: Seat reservation cleanup thread started.
 2026-06-28 19:51:24 [INFO] reservation_service: Reservation cleanup scheduler started (interval=30s)
 2026-06-28 19:51:24 [INFO] reservation_service: Seat reservation cleanup thread started.
+2026-06-28 20:16:53 [INFO] reservation_service: Reservation cleanup scheduler started (interval=30s)
+2026-06-28 20:16:53 [INFO] reservation_service: Seat reservation cleanup thread started.
+2026-06-28 20:17:04 [INFO] reservation_service: Reservation cleanup scheduler started (interval=30s)
+2026-06-28 20:17:04 [INFO] reservation_service: Seat reservation cleanup thread started.
